@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geology-Aware Mining Risk Prediction</title>
+<style>
+:root{--bg:#0b0f16; --card:rgba(148,163,184,.055); --line:rgba(148,163,184,.14);
+  --txt:#e6edf3; --mut:#8b98a9; --acc:#4C72B0; --acc2:#55A868; --rad:14px;}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Inter","Helvetica Neue",sans-serif;
+  background:linear-gradient(165deg,#0b0f16 0%,#101826 60%,#0d1a1e 100%); color:var(--txt); min-height:100vh;}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;}
+.wrap{max-width:900px; margin:0 auto; padding:56px 20px 80px;}
+h1{font-size:1.7rem; font-weight:800; letter-spacing:.2px;}
+.sub{color:var(--mut); font-size:.95rem; margin-top:10px; line-height:1.65;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--rad); padding:20px; margin-top:22px;}
+.card h2{font-size:.95rem; font-weight:700; margin-bottom:8px;}
+.card p{color:#c9d4e0; font-size:.87rem; line-height:1.65;}
+.card p b{color:var(--txt);}
+.card code{font-family:var(--mono); font-size:.8em; color:#7f9bd1;}
+.pill{display:inline-block; font-size:.66rem; letter-spacing:.8px; text-transform:uppercase;
+  padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--mut); margin-top:14px;}
+.pill:first-of-type{margin-right:6px;}
+.btn{display:inline-block; margin-top:24px; padding:12px 28px; background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff; border-radius:10px; text-decoration:none; font-weight:700; font-size:.95rem;
+  box-shadow:0 6px 18px rgba(76,114,176,.35); transition:.2s;}
+.btn:hover{transform:translateY(-2px); box-shadow:0 10px 24px rgba(76,114,176,.45);}
+.note{color:var(--mut); font-size:.76rem; margin-top:20px; line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Geology-aware mining risk prediction</h1>
+  <p class="sub">A three-stage research system that scores operational risk on a rig from
+  <b>lithology while drilling</b> and <b>machine telemetry</b>. Risk_Score ∈ [0, 1] → LOW / MODERATE / HIGH / CRITICAL
+  (thresholds 0.30 / 0.60 / 0.80). Research prototype — not a certified safety system.</p>
+
+  <span class="pill mono">LWD → lithology</span><span class="pill mono">telemetry → machine state</span><span class="pill mono">knowledge-informed fusion</span>
+
+  <div class="card">
+    <h2>1 · Geological state</h2>
+    <p>XGBoost on VOLVE LWD data classifies 12 FORCE lithologies (accuracy 0.913). Output: lithology
+    probability distributions, mapped to expected hardness via a mineral-hardness lookup
+    (<code>geological_state.csv</code>, 29,458 rows).</p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Machine condition</h2>
+    <p>XGBoost on AI4I 2020 telemetry with a leakage-free feature set predicts failure probability
+    (PR-AUC 0.95, calibrated Brier 0.006). Output: per-row operating state + calibrated failure
+    probability (<code>machine_state.csv</code>, 10,000 rows).</p>
+  </div>
+
+  <div class="card">
+    <h2>3 · Risk fusion</h2>
+    <p>Deterministic fusion of expected hardness (R_G), machine condition (R_M) and their interaction
+    (R_I): <code>Risk = 0.30·R_G + 0.40·R_M + 0.30·R_I</code>. Weights and thresholds are set in a single
+    config; scenario and sensitivity analyses validate monotonicity and robustness.</p>
+  </div>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p>Adjust lithology and machine state with sliders and watch the risk score update live — no server, runs in the browser.</p>
+    <a class="btn" href="machine_risk_calculator.html">Open the interactive risk calculator</a>
+  </div>
+
+  <p class="note mono">python /home/gobi/Downloads/Geology_Aware_Mining_Risk/component1_geology → component2_machine → component3_fusion</p>
+</div>
+</body>
+</html>

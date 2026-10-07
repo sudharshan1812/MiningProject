@@ -1,0 +1,10 @@
+true\pred,Sandstone,Shale,Sandstone/Shale,Limestone,Chalk,Dolomite,Marl,Coal,Tuff
+Sandstone,4064,187,299,15,0,0,0,12,0
+Shale,112,18108,374,37,0,2,41,8,7
+Sandstone/Shale,354,485,2666,17,0,0,16,7,0
+Limestone,59,170,35,782,1,0,37,1,0
+Chalk,0,0,0,0,182,0,0,0,0
+Dolomite,1,7,0,9,0,8,0,0,0
+Marl,21,147,11,27,5,0,749,0,0
+Coal,5,23,6,0,0,0,0,187,0
+Tuff,1,28,0,0,0,0,0,0,145

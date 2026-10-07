@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk Calculator — Geology-Aware Mining</title>
+<style>
+:root{
+  --bg:#0b0f16; --card:rgba(148,163,184,.055); --line:rgba(148,163,184,.14);
+  --txt:#e6edf3; --mut:#8b98a9; --acc:#4C72B0; --acc2:#55A868;
+  --low:#55A868; --mod:#DD8452; --high:#f0ad4e; --crit:#C44E52;
+  --rad:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{background:linear-gradient(165deg,#0b0f16 0%,#101826 60%,#0d1a1e 100%); color:var(--txt);}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Inter","Helvetica Neue",sans-serif; min-height:100vh;}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;}
+a{color:#7f9bd1;}
+
+.wrap{max-width:1060px; margin:0 auto; padding:28px 18px 80px;}
+
+header.top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:26px; flex-wrap:wrap;}
+header.top h1{font-size:1.34rem; font-weight:700; letter-spacing:.2px;}
+header.top .sub{color:var(--mut); font-size:.86rem; margin-top:6px; line-height:1.5;}
+.pill{display:inline-block; font-size:.68rem; letter-spacing:.8px; text-transform:uppercase;
+  padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--mut); margin-top:10px;}
+.back{text-decoration:none; color:var(--mut); font-size:.85rem; border:1px solid var(--line);
+  padding:8px 14px; border-radius:10px; background:var(--card); white-space:nowrap; transition:.2s;}
+.back:hover{color:var(--txt); border-color:var(--acc);}
+
+nav.tabs{position:sticky; top:0; z-index:20; backdrop-filter:blur(12px);
+  background:rgba(11,15,22,.75); border:1px solid var(--line); border-radius:var(--rad);
+  padding:6px; margin-bottom:22px; display:flex; gap:6px; flex-wrap:wrap;}
+button.tab{flex:1; min-width:120px; padding:10px 14px; border:0; border-radius:10px; background:transparent;
+  color:var(--mut); font:inherit; font-size:.88rem; font-weight:600; cursor:pointer; transition:.22s;}
+button.tab:hover{color:var(--txt);}
+button.tab.active{background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff;
+  box-shadow:0 4px 14px rgba(76,114,176,.35);}
+button.tab .n{opacity:.55; font-weight:700; margin-right:7px;}
+
+section.panel{display:none;}
+section.panel.active{display:block; animation:fade .22s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--rad); padding:20px; margin-bottom:16px;}
+.card h2{font-size:.95rem; font-weight:700; margin-bottom:4px;}
+.card .note{color:var(--mut); font-size:.8rem; line-height:1.55;}
+
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px;}
+.chip{border:1px solid var(--line); background:transparent; color:var(--mut); font:inherit; font-size:.8rem;
+  padding:7px 14px; border-radius:999px; cursor:pointer; transition:.2s;}
+.chip:hover{color:var(--txt); border-color:var(--acc); transform:translateY(-1px);}
+.chip.on{background:linear-gradient(135deg,var(--acc),var(--acc2)); border-color:transparent; color:#fff;}
+
+.row{margin-bottom:16px;}
+.row .rh{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; gap:10px;}
+.row .rh .name{font-size:.86rem; font-weight:600;}
+.row .rh .val{font:.78rem var(--mono); color:#c9d4e0;}
+.row .cap{color:var(--mut); font-size:.72rem; margin-top:5px;}
+
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:7px; border-radius:999px;
+  background:rgba(148,163,184,.18); outline:none; cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:19px; height:19px; border-radius:50%;
+  background:#fff; border:3px solid var(--acc); box-shadow:0 0 0 5px rgba(76,114,176,.22), 0 2px 10px rgba(0,0,0,.55);
+  transition:.15s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
+input[type=range]::-moz-range-thumb{width:19px; height:19px; border-radius:50%; background:#fff;
+  border:3px solid var(--acc); box-shadow:0 0 0 5px rgba(76,114,176,.22);}
+input[type=range]:focus-visible{box-shadow:0 0 0 3px rgba(76,114,176,.45);}
+
+.hint{color:var(--mut); font-size:.76rem; margin-top:6px;}
+
+/* result */
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px;}
+.grid .card{margin-bottom:0;}
+.gaugebox{display:flex; flex-direction:column; align-items:center; gap:10px; padding:26px 20px !important;}
+.ring{transform:rotate(-90deg);}
+.ring .trk{fill:none; stroke:rgba(148,163,184,.15); stroke-width:11;}
+.ring .prog{fill:none; stroke:var(--acc); stroke-width:11; stroke-linecap:round;
+  stroke-dasharray:527.8; stroke-dashoffset:527.8; transition:stroke-dashoffset .35s ease, stroke .35s;}
+.gval{font-size:2.1rem; font-weight:800; letter-spacing:.5px;}
+.gval small{font-size:.55em; color:var(--mut); font-weight:600; letter-spacing:1.2px;}
+.badge-lvl{margin-top:2px; padding:6px 18px; border-radius:999px; font-size:.82rem; font-weight:800;
+  letter-spacing:1.5px; text-transform:uppercase;}
+.badge-lvl.LOW{background:rgba(85,168,104,.15); color:var(--low); border:1px solid var(--low);}
+.badge-lvl.MODERATE{background:rgba(221,132,82,.15); color:var(--mod); border:1px solid var(--mod);}
+.badge-lvl.HIGH{background:rgba(240,173,78,.15); color:var(--high); border:1px solid var(--high);}
+.badge-lvl.CRITICAL{background:rgba(196,78,82,.16); color:var(--crit); border:1px solid var(--crit);}
+
+.hardbody .hbarlab{display:flex; justify-content:space-between; font-size:.76rem; color:var(--mut); margin-bottom:6px;}
+.hardbody .hbar{position:relative; height:10px; border-radius:999px;
+  background:linear-gradient(90deg,#55A868 0%,#4C72B0 55%,#C44E52 100%); opacity:.85;}
+.hardbody .hmark{position:absolute; top:-4px; width:4px; height:18px; border-radius:2px; background:#fff;
+  box-shadow:0 0 8px rgba(255,255,255,.8); transition:left .3s;}
+
+table.bt{width:100%; border-collapse:collapse; font-size:.86rem;}
+table.bt td{padding:7px 6px; border-bottom:1px solid rgba(148,163,184,.09);}
+table.bt tr:last-child td{border-bottom:0;}
+table.bt td.k{color:var(--mut);}
+table.bt td.v{font-family:var(--mono); text-align:right; color:#c9d4e0;}
+table.bt td.v b{color:var(--txt);}
+
+.crow{margin-bottom:12px;}
+.crow:last-child{margin-bottom:2px;}
+.crow .ch{display:flex; justify-content:space-between; font-size:.8rem; margin-bottom:5px;}
+.crow .ch .cv{font-family:var(--mono);}
+.crow .bar{height:9px; border-radius:999px; background:rgba(148,163,184,.12); overflow:hidden;}
+.crow .fill{height:100%; border-radius:999px; width:0; transition:width .3s ease;}
+.f-geo{background:linear-gradient(90deg,#4C72B0,#5b8def);}
+.f-mach{background:linear-gradient(90deg,#64b5f6,#55A868);}
+.f-inter{background:linear-gradient(90deg,#DD8452,#C44E52);}
+
+.explain{font-size:.86rem; line-height:1.65; color:#c9d4e0;}
+.scenrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:14px;}
+.scen{border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px; text-align:left;
+  cursor:pointer; font:inherit; color:var(--txt); transition:.2s;}
+.scen:hover{border-color:var(--acc); transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,.35);}
+.scen b{font-size:.84rem; display:block; margin-bottom:3px;}
+.scen span{color:var(--mut); font-size:.74rem; line-height:1.5; display:block;}
+
+pre.eq{background:rgba(0,0,0,.35); border:1px solid var(--line); border-radius:12px; padding:16px;
+  font:13px/1.7 var(--mono); overflow-x:auto; color:#bcd0ea; margin:12px 0;}
+.eq b{color:#8fd3a9;}
+.kv{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px;}
+.kv .kvbox{background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; padding:12px;}
+.kv .kvbox h4{font-size:.76rem; color:var(--mut); text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px;}
+.kv .kvbox div{font-size:.82rem; padding:3px 0; display:flex; justify-content:space-between; gap:10px;}
+.kv .kvbox div span{color:#c9d4e0;}
+.small{font-size:.76rem; color:var(--mut); line-height:1.6;}
+ul.caveat{margin:10px 0 0 18px;}
+ul.caveat li{font-size:.82rem; color:#c9d4e0; margin-bottom:7px; line-height:1.55;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Interactive risk calculator</h1>
+    <div class="sub">Fusion: expected lithology hardness <span class="mono">×</span> machine condition <span class="mono">×</span> geology–machine interaction &mdash; mirrors <span class="mono">component3_fusion/fusion.py</span> (weights &amp; thresholds from <span class="mono">config.json</span>).</div>
+    <div><span class="pill mono">LWD → XGBoost lithology</span><span class="pill mono" style="margin-left:6px;">telemetry → failure prob.</span><span class="pill mono" style="margin-left:6px;">deterministic fusion</span></div>
+  </div>
+  <a class="back" href="index.html">← Project overview</a>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="tab-geo"><span class="n">1</span>Geological state</button>
+  <button class="tab" data-tab="tab-mach"><span class="n">2</span>Machine state</button>
+  <button class="tab" data-tab="tab-result"><span class="n">3</span>Risk result</button>
+  <button class="tab" data-tab="tab-model"><span class="n">4</span>Model</button>
+</nav>
+
+<section id="tab-geo" class="panel active">
+  <div class="card">
+    <h2>Lithology probabilities</h2>
+    <div class="note">Move any slider &mdash; the others rescale so probabilities always sum to <span class="mono">1.000</span>. Expected hardness uses the hardness lookup medians (MPa): Sandstone 45.72 · Shale 41.2 · Sandst/Shale 43.3 · Marl 40.05 · Dolomite 45.74 · Limestone 42.36 · Chalk 17.6 · Tuff 28.43 · Coal 43.8.</div>
+    <div class="chips" id="geoChips">
+      <button class="chip" data-geo="mix">Sandstone/Shale mix</button>
+      <button class="chip" data-geo="shale">Shale</button>
+      <button class="chip" data-geo="sandstone">Sandstone</button>
+      <button class="chip" data-geo="hard">Hard carbonate mix</button>
+      <button class="chip" data-geo="chalk">Chalk (soft)</button>
+      <button class="chip" data-geo="uniform">Uniform</button>
+    </div>
+    <div id="geoSliders"></div>
+    <div class="hint">Sum <span class="mono" id="pSum">= 1.000</span> (auto-normalized)</div>
+  </div>
+</section>
+
+<section id="tab-mach" class="panel">
+  <div class="card">
+    <h2>Machine operating state</h2>
+    <div class="note">Sliders span the min&ndash;max operating bounds from <span class="mono">machine_state.csv</span>; normalized values feed <span class="mono">R_Load</span>. Failure probability is the calibrated XGBoost output (used raw, per spec).</div>
+    <div class="chips" id="machChips">
+      <button class="chip" data-mach="normal">Normal</button>
+      <button class="chip" data-mach="highload">High load</button>
+      <button class="chip" data-mach="highwear">High wear</button>
+      <button class="chip" data-mach="failing">Failing machine</button>
+    </div>
+    <div id="machSliders"></div>
+  </div>
+</section>
+
+<section id="tab-result" class="panel">
+  <div class="grid">
+    <div class="card gaugebox">
+      <svg class="ring" width="196" height="196" viewBox="0 0 200 200">
+        <circle class="trk" cx="100" cy="100" r="84"></circle>
+        <circle class="prog" id="ringC" cx="100" cy="100" r="84"></circle>
+      </svg>
+      <div class="gval"><span class="mono" id="scoreBig">0.000</span> <small>/ 1.000</small></div>
+      <div class="badge-lvl LOW" id="badgeLvl">LOW</div>
+      <div class="small">scale: dry-run prototype, not certified</div>
+    </div>
+    <div class="card hardbody">
+      <h2>Expected hardness</h2>
+      <div class="note"><span class="mono" id="t_expH">0.00</span> MPa weighted by lithology probabilities</div>
+      <div class="hbarlab"><span>17.61 soft</span><span>45.72 hard</span></div>
+      <div class="hbar"><div class="hmark" id="hardMarker"></div></div>
+      <h2 style="margin-top:18px;">Operating-load risk R_Load</h2>
+      <div class="note"><span class="mono" id="t_norms">0.0 · 0.0 · 0.0 · 0.0</span>  = T · R · W · ΔT normalized</div>
+      <div class="small"><span class="mono" id="t_pload">0.0000</span> = 0.30·T + 0.30·R + 0.25·W + 0.15·ΔT</div>
+    </div>
+    <div class="card">
+      <h2>Contributions to final score</h2>
+      <div class="crow">
+        <div class="ch"><span>Geology R_G</span><span class="cv mono"><span class="cv" id="c_geo_v">0.0000</span></span></div>
+        <div class="bar"><div class="fill f-geo" id="cb_geo"></div></div>
+      </div>
+      <div class="crow">
+        <div class="ch"><span>Machine R_M</span><span class="cv mono" id="c_mach_v">0.0000</span></div>
+        <div class="bar"><div class="fill f-mach" id="cb_mach"></div></div>
+      </div>
+      <div class="crow">
+        <div class="ch"><span>Interaction R_I</span><span class="cv mono" id="c_inter_v">0.0000</span></div>
+        <div class="bar"><div class="fill f-inter" id="cb_inter"></div></div>
+      </div>
+      <div class="small" style="margin-top:8px;">bars = share of final score (0.30·R_G + 0.40·R_M + 0.30·R_I)</div>
+    </div>
+    <div class="card">
+      <h2>Risk breakdown</h2>
+      <table class="bt">
+        <tr><td class="k">Expected_Hardness</td><td class="v" id="t_expH2">0.00</td></tr>
+        <tr><td class="k">Hardness_N (minmax 17.61–45.72)</td><td class="v" id="t_hardN">0.0000</td></tr>
+        <tr><td class="k">R_Load</td><td class="v" id="t_pload2">0.0000</td></tr>
+        <tr><td class="k">R_M = 0.60·FP + 0.40·R_Load</td><td class="v" id="t_rM">0.0000</td></tr>
+        <tr><td class="k">R_I = 0.50·H·T + 0.30·H·W + 0.20·H·FP</td><td class="v" id="t_rI">0.0000</td></tr>
+        <tr><td class="k"><b>Risk score (final)</b></td><td class="v"><b id="t_final">0.0000</b></td></tr>
+      </table>
+      <div style="margin-top:10px;">
+        <span class="pill mono" style="margin-right:6px;">LOW &lt; 0.30</span><span class="pill mono" style="margin-right:6px;">MODERATE &lt; 0.60</span><span class="pill mono">HIGH &lt; 0.80</span>
+      </div>
+      <div class="small" style="margin-top:8px;">thresholds from config.json</div>
+    </div>
+    <div class="card" style="grid-column:1/-1;">
+      <h2>Interpretation</h2>
+      <div class="explain" id="explain">—</div>
+      <div class="scenrow">
+        <button class="scen" data-scen="soft_normal"><b>A · soft × normal</b><span>Chalk, normal machine → LOW</span></button>
+        <button class="scen" data-scen="hard_normal"><b>B · hard × normal</b><span>Hard carbonates, normal machine → MODERATE</span></button>
+        <button class="scen" data-scen="soft_failing"><b>C · soft × failing</b><span>Chalk, failing machine → MODERATE</span></button>
+        <button class="scen" data-scen="hard_failing"><b>D · hard × failing</b><span>Hard carbonates, failing machine → CRITICAL</span></button>
+      </div>
+      <div class="small" style="margin-top:10px;">scenarios reproduce the pipeline&rsquo;s synthetic 2×2 contrast (D &gt; C &gt; B &gt; A), the interaction story: hard geology amplified by a failing machine.</div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-model" class="panel">
+  <div class="card">
+    <h2>Equations (v2 fusion, identical to fusion.py)</h2>
+<pre class="eq"><b>R_G</b> = Hardness_N = minmax( Σ P_Li · H_i , 17.61 , 45.72 )     ← expected hardness, KB medians
+<b>R_M</b> = 0.60 · FP + 0.40 · R_Load                                  ← FP raw (calibrated), R_Load:
+<b>R_Load</b> = 0.30·T_N + 0.30·RPM_N + 0.25·Wear_N + 0.15·ΔT_N        ← minmax against operating bounds
+<b>R_I</b>  = 0.50·(H_N·T_N) + 0.30·(H_N·Wear_N) + 0.20·(H_N·FP)
+<b>Risk</b> = 0.30·R_G + 0.40·R_M + 0.30·R_I , clipped to [0, 1]</pre>
+    <div class="kv">
+      <div class="kvbox"><h4>Fusion weights</h4>
+        <div><span>Geology, machine, interaction</span><span class="mono">0.30 / 0.40 / 0.30</span></div>
+        <div><span>R_M: failure prob / load</span><span class="mono">0.60 / 0.40</span></div>
+        <div><span>R_Load: T·R·W·ΔT</span><span class="mono">0.30/0.30/0.25/0.15</span></div>
+        <div><span>R_I: H·T / H·W / H·FP</span><span class="mono">0.50/0.30/0.20</span></div>
+      </div>
+      <div class="kvbox"><h4>Operating bounds (mach. data)</h4>
+        <div><span>Torque</span><span class="mono">3.8 – 76.6 Nm</span></div>
+        <div><span>Rotational speed</span><span class="mono">1168 – 2886 rpm</span></div>
+        <div><span>Tool wear</span><span class="mono">0 – 253 min</span></div>
+        <div><span>Temperature Δ</span><span class="mono">7.6 – 12.1 K</span></div>
+      </div>
+      <div class="kvbox"><h4>Levels</h4>
+        <div><span>LOW</span><span class="mono">&lt; 0.30</span></div>
+        <div><span>MODERATE</span><span class="mono">0.30 – 0.60</span></div>
+        <div><span>HIGH</span><span class="mono">0.60 – 0.80</span></div>
+        <div><span>CRITICAL</span><span class="mono">≥ 0.80</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Model provenance &amp; caveats</h2>
+    <ul class="caveat">
+      <li>Geology: XGBoost on VOLVE LWD (12 FORCE classes, accuracy 0.913) → geological_state.csv (29,458 rows).</li>
+      <li>Machine: XGBoost on AI4I telemetry (PR-AUC 0.95, calibrated Brier 0.006) → machine_state.csv (10,000 rows).</li>
+      <li>Pipeline prototypes on equal-length synthetic pairs; real synchronization is future work.</li>
+      <li>VOLVE is shale-dominated → Hardness_N saturates ~0.84–1.0 for most rows; the sliders here let you explore beyond it.</li>
+      <li>Research prototype — not a certified safety system.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+<script src="calc.js"></script>
+</body>
+</html>

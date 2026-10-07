@@ -1,0 +1,124 @@
+================================================================================
+LITHOLOGY CLASSIFICATION - MODEL PERFORMANCE EVALUATION
+================================================================================
+Task        : Multi-class lithology classification, 9 FORCE-2020 classes
+Features    : 64 engineered depth features from 10 log curves
+              (GR RHOB NPHI PEF RDEP RMED RSHA RXO SP DTC -> rolling
+               mean/SD + gradient, VP AI and cross-ratios)
+Split       : 80/20 random row split, seed 42
+              (XGBoost / RandomForest / LightGBM: row level;
+               LSTM: 20-row depth-sequence windows from same split)
+Data        : train.csv 117,832 rows | test.csv 29,458 rows
+LSTM test   : 29,352 sequence windows (window-start rows dropped)
+Generated   : model_evaluation/write_metrics_report.py
+
+NOTE        : LightGBM is trained and verified on this machine
+              (component1_geology_lightgbm/, same 80/20 split,
+              hyperparameters matched to the XGBoost run:
+              depth 6, lr 0.05, row-subsample 0.8, 300 rounds).
+
+================================================================================
+1. SUMMARY METRICS (held-out test set)
+================================================================================
+Metric                             XGBoost          RandomForest                  LSTM              LightGBM
+------------------------------------------------------------------------------------------------------------
+Accuracy                            0.9129                0.9332                0.9019                0.9255
+Macro Precision                     0.8860                0.9176                0.7411                0.8616
+Macro Recall                        0.7899                0.7602                0.7153                0.7939
+Macro F1                            0.8247                0.8131                0.7252                0.8239
+Weighted Precision                  0.9114                0.9327                0.9004                0.9245
+Weighted Recall                     0.9129                0.9332                0.9019                0.9255
+Weighted F1                         0.9114                0.9311                0.9006                0.9245
+Balanced Accuracy                   0.7899                0.7602                0.7153                0.7939
+Log Loss                            0.2469                0.2237                0.2678                0.2136
+Test rows                            29458                 29458                 29352                 29458
+
+Best per metric (4 models):
+  Accuracy          -> RandomForest 0.9332
+  Macro-F1          -> XGBoost 0.8247
+  Weighted-F1       -> RandomForest 0.9311
+  Balanced accuracy -> LightGBM 0.7939
+  Log loss          -> LightGBM 0.2136
+
+================================================================================
+2. PER-CLASS PRECISION / RECALL / F1 / SUPPORT
+================================================================================
+
+--- XGBoost  (n_test=29458) ---
+Class              Precision    Recall        F1  Support
+Sandstone             0.8802    0.8879    0.8841     4577
+Shale                 0.9453    0.9689    0.9570    18689
+Sandstone/Shale       0.7862    0.7520    0.7687     3545
+Limestone             0.8816    0.7207    0.7931     1085
+Chalk                 0.9681    1.0000    0.9838      182
+Dolomite              0.8000    0.3200    0.4571       25
+Marl                  0.8885    0.7802    0.8308      960
+Coal                  0.8698    0.8462    0.8578      221
+Tuff                  0.9539    0.8333    0.8896      174
+
+--- RandomForest  (n_test=29458) ---
+Class              Precision    Recall        F1  Support
+Sandstone             0.9109    0.9207    0.9158     4577
+Shale                 0.9436    0.9853    0.9640    18689
+Sandstone/Shale       0.9008    0.8195    0.8582     3545
+Limestone             0.9473    0.6959    0.8023     1085
+Chalk                 0.9624    0.9835    0.9728      182
+Dolomite              0.8571    0.2400    0.3750       25
+Marl                  0.9397    0.7625    0.8419      960
+Coal                  0.8465    0.7738    0.8085      221
+Tuff                  0.9504    0.6609    0.7797      174
+
+--- LSTM  (n_test=29352) ---
+Class              Precision    Recall        F1  Support
+Sandstone             0.8792    0.8960    0.8875     4557
+Shale                 0.9461    0.9606    0.9533    18659
+Sandstone/Shale       0.8027    0.7122    0.7547     3638
+Limestone             0.7169    0.7252    0.7210     1030
+Chalk                 0.9718    0.7005    0.8142      197
+Dolomite              0.0000    0.0000    0.0000       20
+Marl                  0.6965    0.7720    0.7323      886
+Coal                  0.8169    0.8365    0.8266      208
+Tuff                  0.8397    0.8344    0.8371      157
+
+--- LightGBM  (n_test=29458) ---
+Class              Precision    Recall        F1  Support
+Sandstone             0.8979    0.9034    0.9007     4577
+Shale                 0.9545    0.9729    0.9636    18689
+Sandstone/Shale       0.8160    0.8031    0.8095     3545
+Limestone             0.8927    0.7512    0.8158     1085
+Chalk                 0.9728    0.9835    0.9781      182
+Dolomite              0.4375    0.2800    0.3415       25
+Marl                  0.9028    0.8031    0.8501      960
+Coal                  0.9000    0.8145    0.8551      221
+Tuff                  0.9797    0.8333    0.9006      174
+
+================================================================================
+3. PER-CLASS F1 ACROSS MODELS
+================================================================================
+Class                  XGBoostRandomForest        LSTM    LightGBM
+------------------------------------------------------------------
+Sandstone               0.8841      0.9158      0.8875      0.9007
+Shale                   0.9570      0.9640      0.9533      0.9636
+Sandstone/Shale         0.7687      0.8582      0.7547      0.8095
+Limestone               0.7931      0.8023      0.7210      0.8158
+Chalk                   0.9838      0.9728      0.8142      0.9781
+Dolomite                0.4571      0.3750      0.0000      0.3415
+Marl                    0.8308      0.8419      0.7323      0.8501
+Coal                    0.8578      0.8085      0.8266      0.8551
+Tuff                    0.8896      0.7797      0.8371      0.9006
+
+Dolomite n=25 is the hardest class for every model; the LSTM
+predicts it never (F1 0.000).
+
+================================================================================
+4. NOTES & CAVEATS
+================================================================================
+  * All four models were recomputed on this machine from the saved
+    artifacts (xgboost_lithology.json, random_forest_lithology.pkl,
+    lightgbm_lithology.pkl, lstm_lithology.pt + seq_test.npz) with
+    identical numpy metric math.
+  * LSTM scores a slightly different test partition (29,352 windows vs
+    29,458 rows), so its figures are not perfectly apples-to-apples.
+  * The 80/20 split is row-random, not by-well; neighbouring depth
+    rows are correlated, so all numbers overstate field generalization.
+================================================================================

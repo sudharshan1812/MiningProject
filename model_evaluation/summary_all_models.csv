@@ -1,0 +1,5 @@
+model,n_test,accuracy,macro_precision,macro_recall,macro_f1,weighted_precision,weighted_recall,weighted_f1,balanced_accuracy,log_loss
+XGBoost,29458,0.9129,0.886,0.7899,0.8247,0.9114,0.9129,0.9114,0.7899,0.2469
+RandomForest,29458,0.9332,0.9176,0.7602,0.8131,0.9327,0.9332,0.9311,0.7602,0.2237
+LSTM,29352,0.9019,0.7411,0.7153,0.7252,0.9004,0.9019,0.9006,0.7153,0.2678
+LightGBM,29458,0.9255,0.8616,0.7939,0.8239,0.9245,0.9255,0.9245,0.7939,0.2136

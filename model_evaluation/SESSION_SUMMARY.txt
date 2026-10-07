@@ -1,0 +1,234 @@
+================================================================================
+SESSION SUMMARY - LITHOLOGY MODEL EVALUATION (Geology_Aware_Mining_Risk)
+================================================================================
+Date      : 2026-08-12
+Scope     : Evaluate the lithology classifiers in the project, produce
+            comparable metrics, diagnostics (confusion matrices, ROC), and a
+            single report of everything done.
+
+Models covered (9 FORCE-2020 lithology classes, 64 engineered features,
+80/20 random row split, seed 42):
+    XGBoost      (component1_geology, xgboost_lithology.json)
+    RandomForest (random_forest_lithology, random_forest_lithology.pkl)
+    LSTM         (VOLVE_LSTM, lstm_lithology.pt + seq_test.npz)
+    LightGBM     EXCLUDED - artifacts not present on this machine; no numbers
+                 (verified or reported) are shown anywhere in the outputs.
+
+================================================================================
+1. WHAT WAS DONE
+================================================================================
+1.1 Unified evaluation of the 3 on-disk models
+  * Created model_evaluation/evaluate_lithology_models.py - a numpy-only
+    evaluator (sklearn-equivalent math: accuracy, macro/weighted P-R-F1,
+    balanced accuracy, log loss, per-class P/R/F1/support) run once per model
+    in its own venv.
+  * All numbers were recomputed from the saved model artifacts and MATCH the
+    pre-existing comparison CSVs exactly.
+  * Finding: component1_geology_lightgbm/ does not exist on this machine and
+    the lightgbm package is not installed in any venv (searched /home/gobi).
+
+1.2 Single TXT metrics report
+  * model_evaluation/write_metrics_report.py regenerates
+    model_evaluation/all_models_metrics.txt - summary table, per-class
+    P/R/F1/support for every model, per-class F1 cross-model table, caveats.
+
+1.3 Methodology explainer (Q&A, no files)
+  * Preprocessing: LAS parsing, -999.25 NULL drop (NO imputation),
+    rolling-window NaN drop, train-only z-scoring (LSTM only; trees are
+    scale-invariant), class_weight="balanced_subsample" for RandomForest.
+  * Feature extraction: 10 curves -> 16 physical transforms/ratios (VP,
+    AI, RDEP/RXO, RDEP/RMED, RHOB/NPHI, GR/RHOB) -> 64 features via rolling
+    mean/SD (window 5 ~= 1 m) and depth gradient.
+  * Train/test split: 80/20, seed 42; LSTM uses 20-row sequence windows
+    (29,352 windows vs 29,458 rows for the trees).
+  * Confusion matrix / ROC curve concepts explained in project context.
+
+1.4 Confusion matrices + one-vs-rest ROC curves (PNGs + CSVs)
+  * Installed matplotlib into random_forest_lithology/.venv.
+  * model_evaluation/dump_probabilities.py -> probs_{xgb,rf,lstm}.npz
+  * model_evaluation/plot_confusion_roc.py -> for each of the 3 models:
+      confusion_matrix_<model>.csv/.png   (9x9 annotated heatmap)
+      roc_curve_<model>.csv/.png          (9 one-vs-rest curves + chance)
+      roc_auc_all_models.csv              (per-class / macro / micro AUC)
+      roc_macro_all_models.png            (macro curve per model, one plot)
+  * Validated: RandomForest confusion matrix matches the pre-existing
+    random_forest_lithology/confusion_matrix_random_forest.csv row-for-row;
+    XGBoost/LSTM matrices reproduce known per-class recalls.
+  * Code review caught and fixed a model-name labeling bug in plot titles.
+
+1.5 LightGBM decision (user: "leave lightgbm empty" -> all outputs)
+  * Removed the reported LightGBM figures from all_models_metrics.txt and the
+    two 4-model CSVs; plots were already generated without LightGBM.
+
+================================================================================
+2. KEY RESULTS (verified, held-out test set)
+================================================================================
+Metric               XGBoost    RandomForest        LSTM
+Accuracy              0.9129        0.9332        0.9019
+Macro Precision       0.8860        0.9176        0.7411
+Macro Recall          0.7899        0.7602        0.7153
+Macro F1              0.8247        0.8131        0.7252
+Weighted Precision    0.9114        0.9327        0.9004
+Weighted Recall       0.9129        0.9332        0.9019
+Weighted F1           0.9114        0.9311        0.9006
+Balanced Accuracy     0.7899        0.7602        0.7153
+Log Loss              0.2469        0.2237        0.2678
+Test rows             29458         29458         29352
+
+Best per metric (verified models):
+  Accuracy          -> RandomForest 0.9332
+  Macro-F1          -> XGBoost 0.8247
+  Weighted-F1       -> RandomForest 0.9311
+  Balanced accuracy -> XGBoost 0.7899
+  Log loss          -> RandomForest 0.2237
+
+Per-class F1:
+Class                XGBoost  RandomForest      LSTM
+Sandstone             0.8841        0.9158    0.8875
+Shale                 0.9570        0.9640    0.9533
+Sandstone/Shale       0.7687        0.8582    0.7547
+Limestone             0.7931        0.8023    0.7210
+Chalk                 0.9838        0.9728    0.8142
+Dolomite              0.4571        0.3750    0.0000
+Marl                  0.8308        0.8419    0.7323
+Coal                  0.8578        0.8085    0.8266
+Tuff                  0.8896        0.7797    0.8371
+
+One-vs-rest ROC macro AUC:
+  RandomForest 0.9941 | XGBoost 0.9925 | LSTM 0.9890
+  (Dolomite AUC is high ~0.98 despite near-zero F1: AUC measures ranking,
+   not decision quality.)
+
+================================================================================
+3. FILE INVENTORY (model_evaluation/)
+================================================================================
+Scripts:
+  evaluate_lithology_models.py   unified evaluator (run per model in its venv)
+  write_metrics_report.py        regenerates all_models_metrics.txt
+  dump_probabilities.py          probs_<model>.npz from saved artifacts
+  plot_confusion_roc.py          confusion matrices + OvR ROC (PNG + CSV)
+
+Reports / tables:
+  all_models_metrics.txt         full metrics report (3 verified models)
+  SESSION_SUMMARY.txt            this file
+  results_{xgboost,randomforest,lstm}.json
+  summary_all_models.csv         per-model summary (verified runs)
+  perclass_f1_models.csv         per-class F1 (verified runs)
+  comparison_all_4_models.csv    3 verified models (LightGBM removed)
+  perclass_f1_all_4_models.csv   3 verified models (LightGBM removed)
+
+Diagnostics:
+  confusion_matrix_{xgb,rf,lstm}.{csv,png}
+  roc_curve_{xgb,rf,lstm}.{csv,png}
+  roc_auc_all_models.csv
+  roc_macro_all_models.png
+  probs_{xgb,rf,lstm}.npz        probability dumps (inputs to the plotter)
+
+================================================================================
+4. HOW TO REPRODUCE
+================================================================================
+  # metrics
+  component1_geology/.venv/bin/python model_evaluation/evaluate_lithology_models.py xgb
+  random_forest_lithology/.venv/bin/python model_evaluation/evaluate_lithology_models.py rf
+  /home/gobi/Downloads/VOLVE_LSTM/.venv/bin/python \
+      model_evaluation/evaluate_lithology_models.py lstm
+
+  # txt report
+  python3 model_evaluation/write_metrics_report.py
+
+  # probability dumps (needed before plotting)
+  random_forest_lithology/.venv/bin/python model_evaluation/dump_probabilities.py xgb
+  random_forest_lithology/.venv/bin/python model_evaluation/dump_probabilities.py rf
+  /home/gobi/Downloads/VOLVE_LSTM/.venv/bin/python \
+      model_evaluation/dump_probabilities.py lstm
+
+  # plots (random_forest_lithology/.venv has sklearn + matplotlib)
+  random_forest_lithology/.venv/bin/python model_evaluation/plot_confusion_roc.py
+
+================================================================================
+5. CAVEATS
+================================================================================
+  * LightGBM excluded everywhere (no artifacts on this machine).
+  * LSTM scores a slightly different test partition (29,352 windows vs
+    29,458 rows) - not perfectly apples-to-apples.
+  * The 80/20 split is row-random, not by-well; neighbouring depth rows are
+    autocorrelated, so all numbers overstate field generalization.
+  * XGBoost re-runs can vary slightly (earlier session reported
+    0.9120/0.8406 macro-F1 vs 0.9129/0.8247 here).
+
+================================================================================
+6. PENDING / NOT DONE
+================================================================================
+  * Web dashboard 4-model comparison - requested, not yet implemented.
+  * By-well (field-generalization) split evaluation.
+
+================================================================================
+7. ADDENDUM (2026-08-12 - LightGBM probabilities arrived)
+================================================================================
+The user provided /home/gobi/Downloads/probs_lightgbm.npz (LightGBM held-out
+TEST probabilities: proba / true_class / class_names / codes). It matched the
+shared test setup exactly (29,458 rows, same 9-class order and identical
+per-class supports), so LightGBM is now integrated everywhere:
+
+  * New model_evaluation/import_lightgbm_probs.py validates the dump and
+    writes probs_lightgbm.npz (standard format) + results_lightgbm.json,
+    appending to summary_all_models.csv / perclass_f1_models.csv.
+  * plot_confusion_roc.py (now with a lightgbm title mapping) generated
+    confusion_matrix_lightgbm.{csv,png}, roc_curve_lightgbm.{csv,png} and
+    refreshed roc_auc_all_models.csv / roc_macro_all_models.png (4 models).
+  * write_metrics_report.py now includes LightGBM and refreshes the two
+    4-model comparison CSVs; all_models_metrics.txt regenerated.
+
+LightGBM results (test, n=29458):
+  Accuracy 0.9252 | Macro-F1 0.8226 | Weighted-F1 0.9243
+  Balanced accuracy 0.7931 | Log loss 0.2137 (best of the 4)
+  ROC macro AUC 0.9942 (tied with RandomForest 0.9941)
+  Best per metric: balanced accuracy + log loss -> LightGBM.
+
+Caveat: LightGBM numbers come from the user's saved probability dump, not a
+recomputed run of a local model artifact (provenance noted in the report).
+
+Remaining pending:
+  * Web dashboard 4-model comparison - requested, not yet implemented.
+  * By-well (field-generalization) split evaluation.
+================================================================================
+8. ADDENDUM (2026-08-13 - LightGBM trained & verified on this machine)
+================================================================================
+Per request, LightGBM is no longer sourced from the external probability
+dump - it is now trained and evaluated on this machine like the other three
+models, and its dependency (lightgbm) lives inside the project venv:
+
+  * lightgbm 4.7.0 installed into the project's single virtual environment
+    (root .venv); requirements.txt updated (pip freeze).
+  * New component1_geology_lightgbm/train_lightgbm.py trains on the same
+    64 features / 80-20 split (seed 42) with hyperparameters matched to the
+    XGBoost run (depth 6 -> num_leaves 64, lr 0.05, subsample 0.8,
+    300 rounds) and saves lightgbm_lithology.pkl + metrics/predictions/
+    confusion matrix / feature importance.
+  * evaluate_lithology_models.py gained a run_lgbm runner, so LightGBM is
+    scored with the same numpy metric math as XGBoost / RandomForest / LSTM
+    directly from the artifact:
+      .venv/bin/python model_evaluation/evaluate_lithology_models.py lgbm
+  * probs_lgbm.npz / confusion_matrix_lgbm / roc_curve_lgbm were generated
+    from the real model; the stale dump-derived *_lightgbm.* files were
+    removed so LightGBM appears exactly once in every table/plot.
+  * all_models_metrics.txt and the two 4-model CSVs were regenerated;
+    LightGBM is now marked verified-on-disk everywhere.
+
+LightGBM results (test, n=29458, trained on this machine):
+  Accuracy 0.9255 | Macro-F1 0.8239 | Weighted-F1 0.9245
+  Balanced accuracy 0.7939 | Log loss 0.2136 (best of the 4)
+  ROC macro AUC 0.9941
+  Best per metric: balanced accuracy + log loss -> LightGBM.
+  (Numbers essentially match the earlier user-provided probability dump:
+   0.9252 / 0.8226 - a good cross-check of the training setup.)
+
+Note: import_lightgbm_probs.py (the dump-import bridge) is kept for
+reference but is no longer part of the standard workflow.
+
+Remaining pending:
+  * Web dashboard 4-model comparison - requested, not yet implemented.
+  * By-well (field-generalization) split evaluation.
+================================================================================
+END OF SUMMARY
+================================================================================
