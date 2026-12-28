@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Geology-Aware Mining Risk Prediction</title>
+<title>LithoRisk: geology-aware drilling risk</title>
 <style>
 :root{--bg:#0b0f16; --card:rgba(148,163,184,.055); --line:rgba(148,163,184,.14);
   --txt:#e6edf3; --mut:#8b98a9; --acc:#4C72B0; --acc2:#55A868; --rad:14px;}
@@ -31,7 +31,7 @@ h1{font-size:1.7rem; font-weight:800; letter-spacing:.2px;}
 </head>
 <body>
 <div class="wrap">
-  <h1>Geology-aware mining risk prediction</h1>
+  <h1>LithoRisk: geology-aware drilling risk</h1>
   <p class="sub">A three-stage research system that scores operational risk on a rig from
   <b>lithology while drilling</b> and <b>machine telemetry</b>. Risk_Score ∈ [0, 1] → LOW / MODERATE / HIGH / CRITICAL
   (thresholds 0.30 / 0.60 / 0.80). Research prototype — not a certified safety system.</p>
@@ -40,7 +40,7 @@ h1{font-size:1.7rem; font-weight:800; letter-spacing:.2px;}
 
   <div class="card">
     <h2>1 · Geological state</h2>
-    <p>XGBoost on VOLVE LWD data classifies 12 FORCE lithologies (accuracy 0.913). Output: lithology
+    <p>XGBoost on FORCE 2020 well logs classifies 9 rock types (accuracy 0.913 on a random split). Output: lithology
     probability distributions, mapped to expected hardness via a mineral-hardness lookup
     (<code>geological_state.csv</code>, 29,458 rows).</p>
   </div>
@@ -64,8 +64,6 @@ h1{font-size:1.7rem; font-weight:800; letter-spacing:.2px;}
     <p>Adjust lithology and machine state with sliders and watch the risk score update live — no server, runs in the browser.</p>
     <a class="btn" href="machine_risk_calculator.html">Open the interactive risk calculator</a>
   </div>
-
-  <p class="note mono">python /home/gobi/Downloads/Geology_Aware_Mining_Risk/component1_geology → component2_machine → component3_fusion</p>
 </div>
 </body>
 </html>

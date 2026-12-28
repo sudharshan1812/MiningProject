@@ -1,0 +1,13 @@
+Variable,Change_Pct,Before,After,Delta
+Hardness,10,0.4109,0.4717,0.0607
+Hardness,20,0.4717,0.4762,0.0046
+Hardness,30,0.4762,0.4762,0.0
+Torque,10,0.4109,0.4205,0.0096
+Torque,20,0.4205,0.4301,0.0096
+Torque,30,0.4301,0.4397,0.0096
+Tool_Wear,10,0.4109,0.4159,0.0049
+Tool_Wear,20,0.4159,0.4208,0.0049
+Tool_Wear,30,0.4208,0.4258,0.0049
+Failure_Probability,10,0.4109,0.411,0.0001
+Failure_Probability,20,0.411,0.4111,0.0001
+Failure_Probability,30,0.4111,0.4112,0.0001

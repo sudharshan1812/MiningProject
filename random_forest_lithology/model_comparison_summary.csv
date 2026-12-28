@@ -1,0 +1,7 @@
+Metric,XGBoost,RandomForest,LSTM,LightGBM
+Accuracy,0.9129,0.9332,0.9019,0.9252
+Macro-F1,0.8247,0.8131,0.7252,0.8226
+Weighted-F1,0.9114,0.9311,0.9006,0.9243
+Balanced Accuracy,0.7899,0.7602,0.7153,0.7931
+Log Loss,0.2469,0.2243,0.2678,0.2137
+Test set size,29458,29458,29352,29458

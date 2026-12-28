@@ -1,0 +1,146 @@
+{
+  "model": "maintenance_xgboost.json",
+  "selected_threshold": 0.5,
+  "test_size": 1500,
+  "test_failures": 51,
+  "test_non_failures": 1449,
+  "metrics_at_selected_threshold": {
+    "accuracy": 0.9927,
+    "precision": 0.9167,
+    "recall": 0.8627,
+    "f1": 0.8889,
+    "roc_auc": 0.9974,
+    "pr_auc": 0.9533,
+    "confusion_matrix": {
+      "TP": 44,
+      "FP": 4,
+      "TN": 1445,
+      "FN": 7
+    }
+  },
+  "test_threshold_sweep": [
+    {
+      "threshold": 0.1,
+      "precision": 0.6667,
+      "recall": 0.9412,
+      "f1": 0.7805
+    },
+    {
+      "threshold": 0.2,
+      "precision": 0.8364,
+      "recall": 0.902,
+      "f1": 0.8679
+    },
+    {
+      "threshold": 0.3,
+      "precision": 0.8364,
+      "recall": 0.902,
+      "f1": 0.8679
+    },
+    {
+      "threshold": 0.4,
+      "precision": 0.902,
+      "recall": 0.902,
+      "f1": 0.902
+    },
+    {
+      "threshold": 0.5,
+      "precision": 0.9167,
+      "recall": 0.8627,
+      "f1": 0.8889
+    }
+  ],
+  "brier_raw_test": 0.00625,
+  "brier_calibrated_test": 0.0057,
+  "calibration_applied": true,
+  "feature_importance_gain": [
+    [
+      "Rotational speed [rpm]",
+      39.0
+    ],
+    [
+      "Wear_Torque",
+      33.0
+    ],
+    [
+      "Temperature_Delta",
+      30.2
+    ],
+    [
+      "Torque [Nm]",
+      27.8
+    ],
+    [
+      "Mechanical_Load",
+      26.1
+    ],
+    [
+      "Torque_RPM_Ratio",
+      23.5
+    ],
+    [
+      "Process_Air_Temp_Ratio",
+      15.6
+    ],
+    [
+      "Tool wear [min]",
+      15.1
+    ],
+    [
+      "Wear_Temperature",
+      6.2
+    ],
+    [
+      "Type_L",
+      3.1
+    ],
+    [
+      "Air temperature [K]",
+      3.0
+    ],
+    [
+      "Type_M",
+      2.1
+    ],
+    [
+      "Process temperature [K]",
+      2.0
+    ],
+    [
+      "Type_H",
+      1.6
+    ]
+  ],
+  "candidate_models_validation": [
+    {
+      "name": "depth4_lr0.03_unweighted",
+      "val_pr_auc": 0.8174,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth5_lr0.05_unweighted",
+      "val_pr_auc": 0.8165,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth6_lr0.10_unweighted",
+      "val_pr_auc": 0.815,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth5_lr0.05_weighted",
+      "val_pr_auc": 0.8116,
+      "val_recall_at_0.5": 0.7647
+    },
+    {
+      "name": "depth4_lr0.03_weighted",
+      "val_pr_auc": 0.8089,
+      "val_recall_at_0.5": 0.8039
+    },
+    {
+      "name": "depth6_lr0.10_weighted",
+      "val_pr_auc": 0.8018,
+      "val_recall_at_0.5": 0.7843
+    }
+  ]
+}

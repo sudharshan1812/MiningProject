@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+.vercel/
+
+# Raw data and large generated files (rebuild them with the steps in README.md)
+*.las
+component1_geology/RAW/
+component1_geology/train.csv
+component1_geology/test.csv
+component1_geology/predictions.csv
+component1_geology/geological_state*.csv
+component1_geology/rmsi_ablation.csv
+component1_geology_lightgbm/*.pkl
+component1_geology_lightgbm/predictions*.csv
+component3_fusion/output/risk_predictions.csv
+lstm_model/seq_*.npz
+lstm_model/predictions.csv
+random_forest_lithology/*.pkl
+random_forest_lithology/predictions*.csv

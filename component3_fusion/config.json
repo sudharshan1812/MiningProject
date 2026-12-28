@@ -1,0 +1,57 @@
+{
+  "weights": {
+    "geological": 0.30,
+    "machine": 0.40,
+    "interaction": 0.30
+  },
+  "machine_weights": {
+    "failure_probability": 0.60,
+    "operating_load": 0.40
+  },
+  "load_weights": {
+    "torque": 0.30,
+    "rpm": 0.30,
+    "wear": 0.25,
+    "temperature": 0.15
+  },
+  "interaction_weights": {
+    "hardness_torque": 0.50,
+    "hardness_wear": 0.30,
+    "hardness_failure": 0.20
+  },
+  "risk_thresholds": {
+    "low": 0.30,
+    "moderate": 0.60,
+    "high": 0.80
+  },
+  "normalization": {
+    "method": "minmax"
+  },
+  "class_hardness": {
+    "Sandstone": 45.72,
+    "Shale": 41.2,
+    "Sandstone/Shale": 43.3,
+    "Marl": 40.05,
+    "Dolomite": 45.74,
+    "Limestone": 42.36,
+    "Chalk": 17.6,
+    "Tuff": 28.43,
+    "Coal": 43.8,
+    "source": "hardness_lookup.csv Median per lithology group (knowledge-base derived, NOT measured in-situ strength)",
+    "statistic": "Median"
+  },
+  "scenario": {
+    "soft_hardness_quantile": 0.05,
+    "hard_hardness_quantile": 0.95,
+    "normal_machine_quantile": 0.50,
+    "high_machine_quantile": 0.95
+  },
+  "sensitivity": {
+    "steps": [1.10, 1.20, 1.30]
+  },
+  "data": {
+    "geological_state": "data/geological_state.csv",
+    "machine_state": "data/machine_state.csv"
+  },
+  "note": "Initial engineering weights and prototype thresholds. NOT experimentally validated; NOT certified mining safety thresholds. Alignment is synthetic/equal-length-window (SCENARIO), not synchronized field observations."
+}

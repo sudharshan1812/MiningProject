@@ -1,0 +1,94 @@
+{
+  "accuracy": 0.9332,
+  "macro_precision": 0.9176,
+  "macro_recall": 0.7602,
+  "macro_f1": 0.8131,
+  "weighted_f1": 0.9311,
+  "balanced_accuracy": 0.7602,
+  "log_loss": 0.2243,
+  "n_train": 117832,
+  "n_test": 29458,
+  "n_features": 64,
+  "n_classes": 9,
+  "classes": {
+    "30000": {
+      "name": "Sandstone",
+      "test_support": 4577
+    },
+    "65000": {
+      "name": "Shale",
+      "test_support": 18689
+    },
+    "65030": {
+      "name": "Sandstone/Shale",
+      "test_support": 3545
+    },
+    "70000": {
+      "name": "Limestone",
+      "test_support": 1085
+    },
+    "70032": {
+      "name": "Chalk",
+      "test_support": 182
+    },
+    "74000": {
+      "name": "Dolomite",
+      "test_support": 25
+    },
+    "80000": {
+      "name": "Marl",
+      "test_support": 960
+    },
+    "90000": {
+      "name": "Coal",
+      "test_support": 221
+    },
+    "99000": {
+      "name": "Tuff",
+      "test_support": 174
+    }
+  },
+  "train_class_counts": {
+    "Shale": 74653,
+    "Sandstone": 18509,
+    "Sandstone/Shale": 14481,
+    "Limestone": 4208,
+    "Marl": 3590,
+    "Coal": 852,
+    "Chalk": 762,
+    "Tuff": 675,
+    "Dolomite": 102
+  },
+  "rf_params": {
+    "n_estimators": 500,
+    "max_depth": null,
+    "min_samples_split": 2,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "class_weight": "balanced_subsample",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "top_20_features": [
+    "SP_MA",
+    "GR_RHOB_MA",
+    "SP",
+    "GR_RHOB",
+    "GR_MA",
+    "GR",
+    "RDEP",
+    "RHOB_NPHI",
+    "RDEP_MA",
+    "RMED_MA",
+    "RHOB",
+    "RHOB_NPHI_MA",
+    "NPHI",
+    "RMED",
+    "RHOB_MA",
+    "NPHI_MA",
+    "VP_MA",
+    "DTC_MA",
+    "RDEP_RMED_MA",
+    "VP"
+  ]
+}

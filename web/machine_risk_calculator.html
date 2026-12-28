@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Risk Calculator — Geology-Aware Mining</title>
+<title>LithoRisk: risk calculator</title>
 <style>
 :root{
   --bg:#0b0f16; --card:rgba(148,163,184,.055); --line:rgba(148,163,184,.14);
@@ -278,10 +278,10 @@ ul.caveat li{font-size:.82rem; color:#c9d4e0; margin-bottom:7px; line-height:1.5
   <div class="card">
     <h2>Model provenance &amp; caveats</h2>
     <ul class="caveat">
-      <li>Geology: XGBoost on VOLVE LWD (12 FORCE classes, accuracy 0.913) → geological_state.csv (29,458 rows).</li>
+      <li>Geology: XGBoost on FORCE 2020 well logs (9 rock classes, accuracy 0.913 on a random split) → geological_state.csv (29,458 rows).</li>
       <li>Machine: XGBoost on AI4I telemetry (PR-AUC 0.95, calibrated Brier 0.006) → machine_state.csv (10,000 rows).</li>
       <li>Pipeline prototypes on equal-length synthetic pairs; real synchronization is future work.</li>
-      <li>VOLVE is shale-dominated → Hardness_N saturates ~0.84–1.0 for most rows; the sliders here let you explore beyond it.</li>
+      <li>The well data is shale-dominated → Hardness_N saturates ~0.84–1.0 for most rows; the sliders here let you explore beyond it.</li>
       <li>Research prototype — not a certified safety system.</li>
     </ul>
   </div>

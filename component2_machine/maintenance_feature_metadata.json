@@ -1,0 +1,204 @@
+{
+  "input_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "engineered_features": {
+    "Temperature_Delta": "Process_Temperature - Air_Temperature [K]",
+    "Mechanical_Load": "Torque * Rotational_Speed [Nm*rpm]; proxy load feature, NOT true power (no unit conversion)",
+    "Torque_RPM_Ratio": "Torque / Rotational_Speed [Nm/rpm]; zero-protected",
+    "Process_Air_Temp_Ratio": "Process_Temperature / Air_Temperature [dimensionless]",
+    "Wear_Torque": "Tool_Wear * Torque",
+    "Wear_Temperature": "Tool_Wear * Temperature_Delta"
+  },
+  "categorical_encoding": {
+    "method": "one-hot",
+    "column": "Type",
+    "levels": [
+      "L",
+      "M",
+      "H"
+    ],
+    "columns_created": [
+      "Type_L",
+      "Type_M",
+      "Type_H"
+    ]
+  },
+  "full_feature_list": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "Temperature_Delta",
+    "Mechanical_Load",
+    "Torque_RPM_Ratio",
+    "Process_Air_Temp_Ratio",
+    "Wear_Torque",
+    "Wear_Temperature",
+    "Type_L",
+    "Type_M",
+    "Type_H"
+  ],
+  "training_seed": 42,
+  "split": {
+    "train": 7000,
+    "validation": 1500,
+    "test": 1500
+  },
+  "target_definition": "Machine failure == 1 (binary)",
+  "class_weights": {
+    "scale_pos_weight": "none (baseline)"
+  },
+  "selected_threshold": 0.5,
+  "threshold_rationale": "max F1 on validation; recall-prioritized safety objective",
+  "threshold_sweep_validation": [
+    {
+      "threshold": 0.1,
+      "precision": 0.7222,
+      "recall": 0.7647,
+      "f1": 0.7429
+    },
+    {
+      "threshold": 0.2,
+      "precision": 0.7917,
+      "recall": 0.7451,
+      "f1": 0.7677
+    },
+    {
+      "threshold": 0.3,
+      "precision": 0.8222,
+      "recall": 0.7255,
+      "f1": 0.7708
+    },
+    {
+      "threshold": 0.4,
+      "precision": 0.8571,
+      "recall": 0.7059,
+      "f1": 0.7742
+    },
+    {
+      "threshold": 0.5,
+      "precision": 0.9,
+      "recall": 0.7059,
+      "f1": 0.7912
+    }
+  ],
+  "model_hyperparameters": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "learning_rate": 0.03,
+    "max_depth": 4,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "tree_method": "hist",
+    "seed": 42
+  },
+  "best_iteration": 56,
+  "calibration": {
+    "method": "platt",
+    "applied": true,
+    "params": [
+      1.222662,
+      0.780803
+    ],
+    "brier_raw_validation": 0.01218,
+    "brier_calibrated_validation": 0.01189
+  },
+  "feature_importance_gain": [
+    [
+      "Rotational speed [rpm]",
+      39.0
+    ],
+    [
+      "Wear_Torque",
+      33.0
+    ],
+    [
+      "Temperature_Delta",
+      30.2
+    ],
+    [
+      "Torque [Nm]",
+      27.8
+    ],
+    [
+      "Mechanical_Load",
+      26.1
+    ],
+    [
+      "Torque_RPM_Ratio",
+      23.5
+    ],
+    [
+      "Process_Air_Temp_Ratio",
+      15.6
+    ],
+    [
+      "Tool wear [min]",
+      15.1
+    ],
+    [
+      "Wear_Temperature",
+      6.2
+    ],
+    [
+      "Type_L",
+      3.1
+    ],
+    [
+      "Air temperature [K]",
+      3.0
+    ],
+    [
+      "Type_M",
+      2.1
+    ],
+    [
+      "Process temperature [K]",
+      2.0
+    ],
+    [
+      "Type_H",
+      1.6
+    ]
+  ],
+  "candidate_models_validation": [
+    {
+      "name": "depth4_lr0.03_unweighted",
+      "val_pr_auc": 0.8174,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth5_lr0.05_unweighted",
+      "val_pr_auc": 0.8165,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth6_lr0.10_unweighted",
+      "val_pr_auc": 0.815,
+      "val_recall_at_0.5": 0.7059
+    },
+    {
+      "name": "depth5_lr0.05_weighted",
+      "val_pr_auc": 0.8116,
+      "val_recall_at_0.5": 0.7647
+    },
+    {
+      "name": "depth4_lr0.03_weighted",
+      "val_pr_auc": 0.8089,
+      "val_recall_at_0.5": 0.8039
+    },
+    {
+      "name": "depth6_lr0.10_weighted",
+      "val_pr_auc": 0.8018,
+      "val_recall_at_0.5": 0.7843
+    }
+  ],
+  "model_selection": "best val PR-AUC among 3 configs x unweighted/weighted; weighted did NOT beat unweighted",
+  "note": "Failure-mode labels (TWF/HDF/PWF/OSF/RNF) excluded from features to prevent target leakage."
+}

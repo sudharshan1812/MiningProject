@@ -1,0 +1,217 @@
+================================================================================
+EQUINOR VOLVE PROJECT - PROJECT REPORT
+Lithology Classification & Geomechanical State Vector (XGBoost vs LSTM)
+================================================================================
+
+1. OVERVIEW
+--------------------------------------------------------------------------------
+Purpose: from raw Equinor VOLVE well-log LAS files, build a pipeline that
+  - engineers depth-sensitive features from 10 log curves
+  - predicts rock lithology (12 FORCE-2020 classes)
+  - attaches a hardness statistic via a knowledge base
+  - emits a "Geo-Mechanical State Vector" per rock sample
+Two independent models trained and compared on identical inputs:
+  (A) XGBoost  - tree ensemble, row-wise
+  (B) LSTM     - recurrent net, depth-sequence-aware
+
+The final artifact of BOTH pipelines is predictions.csv - a feature matrix
+where every row is one state vector:
+     64 engineered features
+     + TRUE_LITHOLOGY      (ground truth, from the LAS label)
+     + PREDICTED_LITHOLOGY (model output)
+     + HARDNESS_MEAN / HARDNESS_STD / HARDNESS_MEDIAN
+
+2. DATA
+--------------------------------------------------------------------------------
+Source folder : /home/gobi/Downloads/EQUINOR_VOLVE_DATA_VILLAGE_LITHOLOGY
+Content       : 118 LAS 2.0 well-log files (Equinor VOLVE open dataset)
+Logs sampled  : every 0.152 m of depth
+Null value    : -999.25 (LAS NULL). Rows with a NULL in any of the 10 curves
+                or in the label are dropped; NO imputation is performed.
+Input curves  : GR, RHOB, NPHI, PEF, RDEP, RMED, RSHA, RXO, SP, DTC
+Label         : FORCE_2020_LITHOFACIES_LITHOLOGY (integer code)
+Classes (FORCE codes):
+   30000 Sandstone    65030 Sandstone/Shale    65000 Shale
+   80000 Marl         74000 Dolomite           70000 Limestone
+   70032 Chalk        88000 Halite             86000 Anhydrite
+   99000 Tuff         90000 Coal               93000 Basement
+Class imbalance: Shale dominates (~63% of test rows); Chalk / Dolomite /
+  Tuff / Coal are rare (<1%). Classes have NOT been grouped or collapsed.
+
+================================================================================
+3. FEATURE ENGINEERING  (10 curves -> 64 engineered features)
+================================================================================
+From the 10 base curves:
+  VP            = 304800 / DTC               (sonic velocity, ft/s)
+  AI            = RHOB * VP                  (acoustic impedance)
+  RDEP/RXO, RDEP/RMED, RHOB/NPHI, GR/RHOB    (elastic & porosity ratios)
+For each of these 16 base/derived columns, additionally compute:
+  <F>_MA     rolling mean, window = 5 rows (~1 m)
+  <F>_SD     rolling std,  window = 5 rows
+  <F>_GRAD   per-sample gradient (finite differences along depth)
+Total: 16 columns x 4 = 64 engineered features.
+
+All engineering is done in depth-order per well; rows with incomplete
+rolling windows (NaN) are dropped; then an 80/20 random split (seed 42)
+at the row level.
+
+Feature engineering + null filtering are IDENTICAL in both models so the
+comparison is apples-to-apples.
+
+================================================================================
+4. MODELS
+================================================================================
+A. XGBOOST  (folder: .../EQUINOR_VOLVE_DATA_VILLAGE_LITHOLOGY)
+   purpose    : lithology multi-classifier, native XGBoost API (no sklearn)
+   objective  : multi:softmax, num_class=12
+   params     : tree_method=hist, max_depth=6, eta=0.05, subsample=0.8,
+                300 boosting rounds
+   input      : 64 engineered features, one row per rock sample
+   scaling    : standard z-score fit on TRAIN only (trees are scale-
+                invariant; kept for consistency + parity with the LSTM)
+   artifacts  : xgboost_lithology.json, lithology_codes.json
+   data       : train.csv (117,832 rows), test.csv (29,458 rows)
+
+B. LSTM  (folder: /home/gobi/Downloads/VOLVE_LSTM)
+   structure  : LSTM(64 -> 64, 1 layer, batch_first) -> last timestep
+                embedding -> Linear(64 -> 12 classes)
+   training   : 8 epochs, Adam lr=1e-3, CrossEntropyLoss, batch 512
+   input      : windows of 20 depth-consecutive rows x 64 engineered
+                features, shape (n, 20, 64), z-score standardized
+                (fit on TRAIN ONLY; mu/std stored in scale.npz)
+   artifacts  : lstm_lithology.pt, lithology_codes.json,
+                feature_names.json, scale.npz
+   data       : seq_train.npz (117,406 windows), seq_test.npz (29,352)
+   no pandas/joblib; plain torch; CPU build.
+
+Both models consume the same 64 engineered features and predict the same
+12 classes from the same train/test split.
+
+================================================================================
+5. PERFORMANCE EVALUATION (held-out test set)
+================================================================================
+                   XGBoost            LSTM
+  accuracy         0.9129             0.9019
+  test rows        29,458             29,352
+
+  Per-class (precision / recall / f1, n):
+                      XGBoost                          LSTM
+  Chalk           0.968/1.000/0.984   (182)   0.972/0.701/0.814   (197)
+  Coal            0.870/0.846/0.858   (221)   0.817/0.837/0.827   (208)
+  Dolomite        0.800/0.320/0.457   (25)    0.000/0.000/0.000   (20)
+  Limestone       0.882/0.718/0.793   (1085)  0.717/0.725/0.721   (1030)
+  Marl            0.888/0.780/0.831   (960)   0.697/0.772/0.732   (886)
+  Sandstone       0.880/0.888/0.884   (4577)  0.879/0.896/0.888   (4557)
+  Sandstone/Shale 0.786/0.752/0.769   (3545)  0.803/0.712/0.755   (3638)
+  Shale           0.945/0.969/0.957   (18689) 0.946/0.961/0.953   (18659)
+  Tuff            0.954/0.833/0.890   (174)   0.840/0.834/0.837   (157)
+
+  Findings:
+  * XGBoost edges the LSTM by ~1.1 ppt overall.
+  * Both models are strong on the major classes (Shale >0.95 F1,
+    Sandstone ~0.88 F1).
+  * Both are weak on rare classes: Dolomite is essentially unsolved by
+    either model (the LSTM predicts none at all); Limestone ~0.72-0.79.
+  * XGBoost is more accurate on the rarer carbonate/coal classes
+    (Chalk F1 0.98 vs 0.81).
+
+================================================================================
+6. IMPORTANT ENGINEERING FINDING: LSTM NEEDS SCALED ENGINEERED FEATURES
+================================================================================
+Experiments on the LSTM input representation:
+  raw 10 curves .......................... 0.846 accuracy
+  engineered 64 features, UNSCALED ....... 0.726 accuracy  (worse!)
+  engineered + z-score ................... 0.902 accuracy  (adopted)
+
+Why: LSTM gate/weight math is sensitive to absolute magnitudes. The
+  engineered columns span many orders (AI ~30,000 vs NPHI ~0.2), which
+  destabilizes training. Trees are scale-invariant, so the XGBoost
+  pipeline ignores this; the LSTM absolutely must be z-scored
+  (fit on train only - no leakage).
+
+================================================================================
+7. GEOMECHANICAL KNOWLEDGE BASE / HARDNESS
+================================================================================
+hardness_lookup.csv - per-lithologic-group hardness statistics (Mean, Std,
+  Median, percentiles, counts) from a published rock-hardness distribution.
+Mapping from predicted FORCE code -> lookup group:
+  30000->Sandstone     65000->Shale    65030->Siliciclastic
+  70000->Limestone     70032->Chalk    74000->Dolostone
+  80000->Marl          90000->Coal     99000->Tuff (Unwelded)
+  88000 Halite / 86000 Anhydrite / 93000 Basement -> FALLBACK (generic
+  ~40.0 +/- 13; documented default for the unmodeled rocks).
+Each prediction row is a state vector: features + predicted lithology +
+  hardness statistics. Strength / drillability are intentionally excluded
+  (no data source exists).
+
+================================================================================
+8. FILE INVENTORY + HOW TO RUN
+================================================================================
+XGBoost project folder:
+  /home/gobi/Downloads/EQUINOR_VOLVE_DATA_VILLAGE_LITHOLOGY
+  convert_split.py     LAS -> engineered train/test CSVs (80/20)
+  pipeline.py          train XGB, save model, write predictions.csv
+  infer_state.py       load model -> predict -> hardness lookup -> state
+                       vectors; demo + custom inputs; metrics (acc + f1)
+  .venv/               numpy + xgboost (only)
+
+LSTM project folder:
+  /home/gobi/Downloads/VOLVE_LSTM
+  convert_sequences.py  LAS -> seq_train/test .npz windows + z-scores
+  train_lstm.py         train LSTM (8 epochs), save .pt + codes
+  infer_lstm.py         predict + metrics, demo/custom, predictions.csv
+  .venv/                numpy + torch (CPU only)
+
+Commands:
+  # XGBoost
+  cd /home/gobi/Downloads/EQUINOR_VOLVE_DATA_VILLAGE_LITHOLOGY
+  .venv/bin/python convert_split.py          # if CSVs are not present
+  .venv/bin/python pipeline.py               # train + write predictions.csv
+  .venv/bin/python infer_state.py --demo 1   # metrics + demo
+
+  # LSTM
+  cd /home/gobi/Downloads/VOLVE_LSTM
+  .venv/bin/python convert_sequences.py      # rebuild npz sets (one-time)
+  .venv/bin/python train_lstm.py             # train + print metrics
+  .venv/bin/python infer_lstm.py --demo 1
+
+Demo mode: samples UNLABELED rows from the held-out test set, one per
+class, predicts them, THEN reveals the true class + hardness. No leakage
+during the procedure; the label is never shown before prediction.
+
+================================================================================
+9. DECISION LOG
+================================================================================
+  * Chose lithology classification over the original "2 xgboost models
+    (classifier + regressors)" design: no hardness/drillability labels
+    exist in the data to regress on; hardness is attached via a
+    knowledge-base lookup instead.
+  * Strength / drillability removed from all outputs - no data source
+    exists and they are not fabricated.
+  * Kept both models: XGBoost (strong baseline) and LSTM (deep sequence).
+  * LSTM uses engineered features (not raw): +0.06 accuracy over raw.
+  * z-scoring (train-fit-only) is non-negotiable for the LSTM.
+  * Demo/custom inputs are appended to predictions.csv after inference.
+  * No new dependencies: pandas / sklearn / joblib avoided; only csv +
+    numpy + xgboost (A) or + torch (B).
+
+================================================================================
+10. KNOWN GAPS / NEXT STEPS
+================================================================================
+  * The train/test split is ROW-random; neighboring depth rows are highly
+    correlated, so this overstates generalization. Split by WELL (hold out
+    whole wells) for an honest field-generalization number.
+  * Rare classes (Dolomite n~20, Halite/Anhydrite/Basalt ~0) are barely
+    trainable; both models fail them. Consider grouped superclasses or
+    class weights.
+  * LSTM hyperparameters are heuristic (1 layer, 64 units, 8 epochs).
+    A 2-layer / wider LSTM, bidirectional, or attention should close the
+    XGB gap.
+  * No class balancing, no hyperparameter search.
+  * Rolling window (5) and sequence length (20) are single settings;
+    they trade context coverage vs cost.
+  * hardness_lookup.csv has no row for Halite/Anhydrite/Basement - those
+    fall back to generic stats. Adding rows materializes them.
+================================================================================
+END OF REPORT
+================================================================================
